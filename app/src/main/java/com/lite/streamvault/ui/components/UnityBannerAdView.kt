@@ -27,11 +27,11 @@ fun UnityBannerAdView(activity: Activity, placementId: String, modifier: Modifie
     // Unity's SDK initializes asynchronously (started from the splash screen). Creating the
     // banner before init finishes makes load() fail silently and it never retries, so wait
     // here until the SDK reports it is ready, and only then build the banner.
-    var sdkReady by remember { mutableStateOf(UnityAds.isInitialized()) }
+    var sdkReady by remember { mutableStateOf(UnityAds.isInitialized) }
     LaunchedEffect(Unit) {
         while (!sdkReady) {
             delay(500)
-            sdkReady = UnityAds.isInitialized()
+            sdkReady = UnityAds.isInitialized
         }
     }
 
