@@ -28,7 +28,7 @@ class UnityPlatform(private val config: AdConfig) : AdPlatform {
         // callback, not right after this call returns.
         // testMode is only on for debug builds: in test mode Unity serves fake ads
         // that earn nothing, so release builds must use real ads.
-        UnityAds.initialize(activity, gameId, BuildConfig.DEBUG, object : IUnityAdsInitializationListener {
+        UnityAds.initialize(activity, gameId, true, object : IUnityAdsInitializationListener {
             override fun onInitializationComplete() {
                 initialized = true
                 loadInterstitial()
