@@ -2,6 +2,7 @@ package com.lite.streamvault.ads
 
 import android.app.Activity
 import android.view.ViewGroup
+import android.widget.Toast
 import com.startapp.sdk.adsbase.Ad
 import com.startapp.sdk.adsbase.StartAppAd
 import com.startapp.sdk.adsbase.StartAppSDK
@@ -16,6 +17,11 @@ class StartAppPlatform(private val config: AdConfig) : AdPlatform {
     private var activityRef: Activity? = null
     private var interstitialAd: StartAppAd? = null
     @Volatile private var interstitialReady = false
+
+    // TEMP DEBUG
+    private fun debugToast(msg: String) {
+        activityRef?.let { a -> a.runOnUiThread { Toast.makeText(a, msg, Toast.LENGTH_LONG).show() } }
+    }
 
     override fun initialize(activity: Activity) {
         activityRef = activity
@@ -32,10 +38,12 @@ class StartAppPlatform(private val config: AdConfig) : AdPlatform {
             override fun onReceiveAd(loadedAd: Ad) {
                 interstitialAd = ad
                 interstitialReady = true
+                debugToast("StartApp interstitial: LOADED")
             }
 
             override fun onFailedToReceiveAd(failedAd: Ad?) {
                 interstitialReady = false
+                debugToast("StartApp interstitial: FAILED (no fill / not approved yet)")
             }
         })
     }

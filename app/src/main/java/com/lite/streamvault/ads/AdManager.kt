@@ -1,6 +1,7 @@
 package com.lite.streamvault.ads
 
 import android.app.Activity
+import android.widget.Toast
 import android.view.ViewGroup
 import com.lite.streamvault.domain.model.AdCampaign
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,9 +39,15 @@ class AdManager @Inject constructor() {
         }
     }
 
+    // TEMP DEBUG: on-screen status so ad problems can be diagnosed without logcat.
+    private fun debugToast(activity: Activity, msg: String) {
+        activity.runOnUiThread { Toast.makeText(activity, msg, Toast.LENGTH_LONG).show() }
+    }
+
     fun configure(campaigns: List<AdCampaign>, showAds: Boolean, activity: Activity) {
         this.showAds = showAds
         if (adsRemovedLifetime || !showAds || campaigns.isEmpty()) {
+            debugToast(activity, "ADS OFF: removed=$adsRemovedLifetime showAds=$showAds campaigns=${campaigns.size}")
             platform = NoOpAdPlatform()
             _activeCampaign.value = null
             return
@@ -48,9 +55,11 @@ class AdManager @Inject constructor() {
         val chosen = pickBestActive(campaigns)
         _activeCampaign.value = chosen
         if (chosen == null) {
+            debugToast(activity, "ADS: no active campaign")
             platform = NoOpAdPlatform()
             return
         }
+        debugToast(activity, "ADS: network=${chosen.network} appId=${chosen.appId}")
         val config = AdConfig(
             network = chosen.network,
             appId = chosen.appId,
