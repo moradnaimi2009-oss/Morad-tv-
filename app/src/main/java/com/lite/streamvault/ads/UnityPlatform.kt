@@ -2,7 +2,7 @@ package com.lite.streamvault.ads
 
 import android.app.Activity
 import android.view.ViewGroup
-import android.widget.Toast
+import android.util.Log
 import com.lite.streamvault.BuildConfig
 import com.unity3d.ads.IUnityAdsInitializationListener
 import com.unity3d.ads.IUnityAdsLoadListener
@@ -15,11 +15,6 @@ class UnityPlatform(private val config: AdConfig) : AdPlatform {
     @Volatile private var ready = false
     @Volatile private var rewardedReady = false
     private var activityRef: Activity? = null
-
-    // TEMP DEBUG: on-screen status so ad problems can be diagnosed without logcat.
-    private fun debugToast(msg: String) {
-        activityRef?.let { a -> a.runOnUiThread { Toast.makeText(a, msg, Toast.LENGTH_LONG).show() } }
-    }
 
     // Placement names must match the ones created in the Unity dashboard
     // (Monetization > Placements). Interstitial comes from `interstitial_id` in the
@@ -38,7 +33,7 @@ class UnityPlatform(private val config: AdConfig) : AdPlatform {
         // that earn nothing, so release builds must use real ads.
         UnityAds.initialize(activity, gameId, true, object : IUnityAdsInitializationListener {
             override fun onInitializationComplete() {
-                debugToast("Unity: INIT OK")
+                Log.d("Ads", "Unity: INIT OK")
                 initialized = true
                 loadInterstitial()
                 loadRewarded()
@@ -47,7 +42,7 @@ class UnityPlatform(private val config: AdConfig) : AdPlatform {
                 error: UnityAds.UnityAdsInitializationError?,
                 message: String?
             ) {
-                debugToast("Unity: INIT FAILED: $error $message")
+                Log.d("Ads", "Unity: INIT FAILED: $error $message")
                 initialized = false
             }
         })
@@ -56,8 +51,8 @@ class UnityPlatform(private val config: AdConfig) : AdPlatform {
     override fun loadInterstitial() {
         if (!initialized) return
         UnityAds.load(interstitialId, object : IUnityAdsLoadListener {
-            override fun onUnityAdsAdLoaded(p0: String?) { ready = true; debugToast("Unity interstitial: LOADED ($p0)") }
-            override fun onUnityAdsFailedToLoad(p0: String?, p1: UnityAds.UnityAdsLoadError?, p2: String?) { ready = false; debugToast("Unity interstitial FAILED: $p1 $p2") }
+            override fun onUnityAdsAdLoaded(p0: String?) { ready = true; Log.d("Ads", "Unity interstitial: LOADED ($p0)") }
+            override fun onUnityAdsFailedToLoad(p0: String?, p1: UnityAds.UnityAdsLoadError?, p2: String?) { ready = false; Log.d("Ads", "Unity interstitial FAILED: $p1 $p2") }
         })
     }
 
@@ -80,8 +75,8 @@ class UnityPlatform(private val config: AdConfig) : AdPlatform {
     override fun loadRewarded() {
         if (!initialized) return
         UnityAds.load(rewardedId, object : IUnityAdsLoadListener {
-            override fun onUnityAdsAdLoaded(p0: String?) { rewardedReady = true; debugToast("Unity rewarded: LOADED ($p0)") }
-            override fun onUnityAdsFailedToLoad(p0: String?, p1: UnityAds.UnityAdsLoadError?, p2: String?) { rewardedReady = false; debugToast("Unity rewarded FAILED: $p1 $p2") }
+            override fun onUnityAdsAdLoaded(p0: String?) { rewardedReady = true; Log.d("Ads", "Unity rewarded: LOADED ($p0)") }
+            override fun onUnityAdsFailedToLoad(p0: String?, p1: UnityAds.UnityAdsLoadError?, p2: String?) { rewardedReady = false; Log.d("Ads", "Unity rewarded FAILED: $p1 $p2") }
         })
     }
 

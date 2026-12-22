@@ -1,7 +1,7 @@
 package com.lite.streamvault.ads
 
 import android.app.Activity
-import android.widget.Toast
+import android.util.Log
 import android.view.ViewGroup
 import com.lite.streamvault.data.repository.StreamVaultRepository
 import com.lite.streamvault.domain.model.AdCampaign
@@ -55,11 +55,6 @@ class AdManager @Inject constructor(
         }
     }
 
-    // TEMP DEBUG: on-screen status so ad problems can be diagnosed without logcat.
-    private fun debugToast(activity: Activity, msg: String) {
-        activity.runOnUiThread { Toast.makeText(activity, msg, Toast.LENGTH_LONG).show() }
-    }
-
     // Called from MainActivity.onCreate: covers first launch, reopening after exit,
     // and Android recreating the activity (where the splash screen never runs again).
     fun attach(activity: Activity) {
@@ -89,7 +84,7 @@ class AdManager @Inject constructor(
             val chosen = pickBestActive(repository.getAds())
             if (chosen == null) {
                 // Empty list or a failed request: onAppResumed() tries again.
-                currentActivity?.let { debugToast(it, "ADS: no active campaign") }
+                Log.d("Ads", "ADS: no active campaign")
                 return@launch
             }
             config = AdConfig(
@@ -116,7 +111,7 @@ class AdManager @Inject constructor(
             AdConfig.UNITY -> UnityPlatform(config)
             else -> NoOpAdPlatform()
         }
-        debugToast(activity, "ADS: network=${config.network} appId=${config.appId}")
+        Log.d("Ads", "ADS: network=${config.network} appId=${config.appId}")
         platform.initialize(activity)
         platform.loadInterstitial()
         platform.loadRewarded()
