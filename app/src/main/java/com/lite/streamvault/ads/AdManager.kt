@@ -3,14 +3,30 @@ package com.lite.streamvault.ads
 import android.app.Activity
 import android.widget.Toast
 import android.view.ViewGroup
+import com.lite.streamvault.data.repository.StreamVaultRepository
 import com.lite.streamvault.domain.model.AdCampaign
+import com.lite.streamvault.util.DeviceIdProvider
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class AdManager @Inject constructor() {
+class AdManager @Inject constructor(
+    private val repository: StreamVaultRepository,
+    private val deviceIdProvider: DeviceIdProvider
+) {
+
+    // Lives as long as the process, so leaving the splash screen can't cancel ad setup.
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var loadJob: Job? = null
+    private var currentActivity: Activity? = null
+    private var config: AdConfig? = null
 
     @Volatile private var platform: AdPlatform = NoOpAdPlatform()
     @Volatile private var initialized = false
@@ -44,36 +60,63 @@ class AdManager @Inject constructor() {
         activity.runOnUiThread { Toast.makeText(activity, msg, Toast.LENGTH_LONG).show() }
     }
 
-    fun configure(campaigns: List<AdCampaign>, showAds: Boolean, activity: Activity) {
-        this.showAds = showAds
-        if (adsRemovedLifetime || !showAds || campaigns.isEmpty()) {
-            debugToast(activity, "ADS OFF: removed=$adsRemovedLifetime showAds=$showAds campaigns=${campaigns.size}")
-            platform = NoOpAdPlatform()
-            _activeCampaign.value = null
-            return
+    // Called from MainActivity.onCreate: covers first launch, reopening after exit,
+    // and Android recreating the activity (where the splash screen never runs again).
+    fun attach(activity: Activity) {
+        currentActivity = activity
+        if (config != null) startPlatform() else refresh()
+    }
+
+    // Only the activity that is currently attached may tear the ads down.
+    fun detach(activity: Activity) {
+        if (currentActivity !== activity) return
+        platform.destroy()
+        platform = NoOpAdPlatform()
+        currentActivity = null
+        initialized = false
+    }
+
+    private fun refresh() {
+        if (loadJob?.isActive == true) return
+        loadJob = scope.launch {
+            val settings = repository.getSettings()
+            setAdsRemovedLifetime(
+                repository.getReferralStatus(deviceIdProvider.deviceId).adsRemovedLifetime
+            )
+            showAds = settings.showAds && !settings.maintenanceMode
+            if (adsRemovedLifetime || !showAds) return@launch
+
+            val chosen = pickBestActive(repository.getAds())
+            if (chosen == null) {
+                // Empty list or a failed request: onAppResumed() tries again.
+                currentActivity?.let { debugToast(it, "ADS: no active campaign") }
+                return@launch
+            }
+            config = AdConfig(
+                network = chosen.network,
+                appId = chosen.appId,
+                bannerId = chosen.bannerId,
+                interstitialId = chosen.interstitialId,
+                rewardedId = chosen.rewardedId
+            )
+            startPlatform()
+            _activeCampaign.value = chosen
         }
-        val chosen = pickBestActive(campaigns)
-        _activeCampaign.value = chosen
-        if (chosen == null) {
-            debugToast(activity, "ADS: no active campaign")
-            platform = NoOpAdPlatform()
-            return
-        }
-        debugToast(activity, "ADS: network=${chosen.network} appId=${chosen.appId}")
-        val config = AdConfig(
-            network = chosen.network,
-            appId = chosen.appId,
-            bannerId = chosen.bannerId,
-            interstitialId = chosen.interstitialId,
-            rewardedId = chosen.rewardedId
-        )
-        platform = when (chosen.network.lowercase()) {
+    }
+
+    private fun startPlatform() {
+        val activity = currentActivity ?: return
+        val config = config ?: return
+        if (adsRemovedLifetime || !showAds) return
+        platform.destroy()
+        platform = when (config.network.lowercase()) {
             AdConfig.ADMOB -> AdMobPlatform(config)
             AdConfig.APPLOVIN -> AppLovinPlatform(config)
             AdConfig.STARTAPP -> StartAppPlatform(config)
             AdConfig.UNITY -> UnityPlatform(config)
             else -> NoOpAdPlatform()
         }
+        debugToast(activity, "ADS: network=${config.network} appId=${config.appId}")
         platform.initialize(activity)
         platform.loadInterstitial()
         platform.loadRewarded()
@@ -84,6 +127,12 @@ class AdManager @Inject constructor() {
         if (adsRemovedLifetime || !showAds) { onClosed(); return }
         val now = System.currentTimeMillis()
         if (now - lastInterstitialShownAt < minIntervalBetweenInterstitialsMs) {
+            onClosed()
+            return
+        }
+        // No ad ready: don't burn the 45s cooldown, just request one for next time.
+        if (!platform.isInterstitialReady()) {
+            platform.loadInterstitial()
             onClosed()
             return
         }
@@ -113,14 +162,11 @@ class AdManager @Inject constructor() {
     // background — a dropped network call has no automatic retry — this makes sure
     // we try again now, instead of leaving the app with "no ad ready" forever.
     fun onAppResumed() {
-        if (adsRemovedLifetime || !showAds) return
+        if (adsRemovedLifetime) return
+        if (config == null) { refresh(); return }
+        if (!showAds) return
         if (!platform.isInterstitialReady()) platform.loadInterstitial()
         if (!platform.isRewardedReady()) platform.loadRewarded()
-    }
-
-    fun destroy() {
-        platform.destroy()
-        initialized = false
     }
 
     // Lower "priority" number wins — lets you control which network shows first

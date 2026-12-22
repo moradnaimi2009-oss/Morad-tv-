@@ -1,13 +1,10 @@
 package com.lite.streamvault.viewmodel
 
-import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lite.streamvault.BuildConfig
-import com.lite.streamvault.ads.AdManager
 import com.lite.streamvault.data.repository.StreamVaultRepository
 import com.lite.streamvault.domain.model.AppSettings
-import com.lite.streamvault.util.DeviceIdProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,15 +27,13 @@ sealed class SplashState {
 
 @HiltViewModel
 class SplashViewModel @Inject constructor(
-    private val repository: StreamVaultRepository,
-    private val adManager: AdManager,
-    private val deviceIdProvider: DeviceIdProvider
+    private val repository: StreamVaultRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<SplashState>(SplashState.Loading)
     val state: StateFlow<SplashState> = _state
 
-    fun start(activity: Activity?) {
+    fun start() {
         viewModelScope.launch {
             val start = System.currentTimeMillis()
             try {
@@ -47,24 +42,6 @@ class SplashViewModel @Inject constructor(
                 if (settings.maintenanceMode) {
                     _state.value = SplashState.MaintenanceMode(settings.maintenanceMessage)
                     return@launch
-                }
-
-                // 100 lifetime referrals = ads removed forever. Must be checked BEFORE
-                // adManager.configure() below, so the lock is already in place the
-                // first time any ad would otherwise load.
-                runCatching {
-                    val referral = repository.getReferralStatus(deviceIdProvider.deviceId)
-                    adManager.setAdsRemovedLifetime(referral.adsRemovedLifetime)
-                }
-
-                // Initialize ads in parallel.
-                if (activity != null && settings.showAds) {
-                    launch {
-                        runCatching {
-                            val ads = repository.getAds()
-                            adManager.configure(ads, settings.showAds, activity)
-                        }
-                    }
                 }
 
                 // Update check.

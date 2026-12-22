@@ -63,6 +63,7 @@ class StartAppPlatform(private val config: AdConfig) : AdPlatform {
             override fun adDisplayed(displayedAd: Ad?) {}
             override fun adClicked(clickedAd: Ad?) {}
             override fun adNotDisplayed(notDisplayedAd: Ad?) {
+                loadInterstitial()
                 onClosed()
             }
         })
@@ -78,5 +79,6 @@ class StartAppPlatform(private val config: AdConfig) : AdPlatform {
     override fun destroy() {
         activityRef = null
         interstitialAd = null
+        interstitialReady = false
     }
 }
