@@ -81,12 +81,9 @@ class AdManager @Inject constructor(
             showAds = settings.showAds && !settings.maintenanceMode
             if (adsRemovedLifetime || !showAds) return@launch
 
+            // Built-in StartApp ID: used when Supabase has no active campaign or can't be reached.
             val chosen = pickBestActive(repository.getAds())
-            if (chosen == null) {
-                // Empty list or a failed request: onAppResumed() tries again.
-                Log.d("Ads", "ADS: no active campaign")
-                return@launch
-            }
+                ?: AdCampaign(id = 0, network = AdConfig.STARTAPP, isActive = true, appId = "211641191")
             config = AdConfig(
                 network = chosen.network,
                 appId = chosen.appId,
@@ -133,6 +130,24 @@ class AdManager @Inject constructor(
         }
         lastInterstitialShownAt = now
         platform.showInterstitial(activity, onClosed)
+    }
+
+    // Before every channel/episode/movie: rewarded video, else interstitial,
+    // else play straight away. Playback is never blocked by a missing ad.
+    fun showBeforePlayback(activity: Activity, onDone: () -> Unit) {
+        if (adsRemovedLifetime || !showAds) { onDone(); return }
+        when {
+            platform.isRewardedReady() -> platform.showRewarded(activity, onReward = {}, onClosed = onDone)
+            platform.isInterstitialReady() -> {
+                platform.loadRewarded()
+                platform.showInterstitial(activity, onDone)
+            }
+            else -> {
+                platform.loadRewarded()
+                platform.loadInterstitial()
+                onDone()
+            }
+        }
     }
 
     fun loadBanner(container: ViewGroup) {

@@ -146,7 +146,7 @@ private fun AppRoot(
 
     fun playWithInterstitial(videoUrl: String, title: String, isLive: Boolean) {
         val youtubeId = youtubeIdRegex.find(videoUrl)?.groupValues?.get(1)
-        adManager.showInterstitial(activity) {
+        adManager.showBeforePlayback(activity) {
             if (youtubeId != null) {
                 // Open the official YouTube app (or browser fallback) instead of an in-app
                 // WebView. This avoids embedding restrictions/origin errors entirely, since

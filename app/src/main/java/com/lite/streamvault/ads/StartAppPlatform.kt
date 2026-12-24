@@ -2,12 +2,15 @@ package com.lite.streamvault.ads
 
 import android.app.Activity
 import android.view.ViewGroup
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import com.startapp.sdk.adsbase.Ad
 import com.startapp.sdk.adsbase.StartAppAd
 import com.startapp.sdk.adsbase.StartAppSDK
 import com.startapp.sdk.adsbase.adlisteners.AdDisplayListener
 import com.startapp.sdk.adsbase.adlisteners.AdEventListener
+import com.startapp.sdk.adsbase.adlisteners.VideoListener
 
 // StartApp/Start.io only uses ONE App ID for the whole SDK (not separate
 // banner/interstitial unit IDs like AdMob) — the ad format is chosen in code,
@@ -17,6 +20,54 @@ class StartAppPlatform(private val config: AdConfig) : AdPlatform {
     private var activityRef: Activity? = null
     private var interstitialAd: StartAppAd? = null
     @Volatile private var interstitialReady = false
+
+    private var rewardedAd: StartAppAd? = null
+    @Volatile private var rewardedReady = false
+    private val handler = Handler(Looper.getMainLooper())
+    private var rewardedRetries = 0
+
+    override fun loadRewarded() {
+        val activity = activityRef ?: return
+        val ad = StartAppAd(activity)
+        ad.loadAd(StartAppAd.AdMode.REWARDED_VIDEO, object : AdEventListener {
+            override fun onReceiveAd(loadedAd: Ad) {
+                rewardedAd = ad
+                rewardedReady = true
+                rewardedRetries = 0
+            }
+
+            override fun onFailedToReceiveAd(failedAd: Ad?) {
+                rewardedReady = false
+                Log.d("Ads", "StartApp rewarded FAILED: ${failedAd?.errorMessage}")
+                // A few spaced retries, then wait for the next resume or playback.
+                if (rewardedRetries++ < 3) handler.postDelayed({ loadRewarded() }, 30_000L)
+            }
+        })
+    }
+
+    override fun isRewardedReady(): Boolean = rewardedReady
+
+    override fun showRewarded(activity: Activity, onReward: () -> Unit, onClosed: () -> Unit) {
+        val ad = rewardedAd
+        if (ad == null || !rewardedReady) {
+            onClosed()
+            return
+        }
+        rewardedReady = false
+        ad.setVideoListener(VideoListener { onReward() })
+        ad.showAd(object : AdDisplayListener {
+            override fun adHidden(hiddenAd: Ad?) {
+                loadRewarded()
+                onClosed()
+            }
+            override fun adDisplayed(displayedAd: Ad?) {}
+            override fun adClicked(clickedAd: Ad?) {}
+            override fun adNotDisplayed(notDisplayedAd: Ad?) {
+                loadRewarded()
+                onClosed()
+            }
+        })
+    }
 
     override fun initialize(activity: Activity) {
         activityRef = activity
@@ -75,5 +126,8 @@ class StartAppPlatform(private val config: AdConfig) : AdPlatform {
         activityRef = null
         interstitialAd = null
         interstitialReady = false
+        handler.removeCallbacksAndMessages(null)
+        rewardedAd = null
+        rewardedReady = false
     }
 }
