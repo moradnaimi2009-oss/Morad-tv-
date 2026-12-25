@@ -83,7 +83,7 @@ class AdManager @Inject constructor(
 
             // Built-in StartApp ID: used when Supabase has no active campaign or can't be reached.
             val chosen = pickBestActive(repository.getAds())
-                ?: AdCampaign(id = 0, network = AdConfig.STARTAPP, isActive = true, appId = "211641191")
+                ?: AdCampaign(id = 0, network = AdConfig.STARTAPP, isActive = true, appId = "211466554")
             config = AdConfig(
                 network = chosen.network,
                 appId = chosen.appId,
