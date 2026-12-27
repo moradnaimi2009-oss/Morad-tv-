@@ -5,7 +5,7 @@ import com.google.gson.JsonSyntaxException
 import com.lite.streamvault.data.remote.ContentMapper.toAppSettings
 import com.lite.streamvault.data.remote.ContentMapper.toDomain
 import com.lite.streamvault.data.remote.StreamVaultApi
-import com.lite.streamvault.domain.model.AdCampaign
+import com.lite.streamvault.domain.model.AdNetwork
 import com.lite.streamvault.domain.model.Anime
 import com.lite.streamvault.domain.model.AnimeEpisode
 import com.lite.streamvault.domain.model.AppSettings

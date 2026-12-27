@@ -1,6 +1,6 @@
 package com.lite.streamvault.data.remote
 
-import com.lite.streamvault.data.dto.AdCampaignDto
+import com.lite.streamvault.data.dto.AdNetworkDto
 import com.lite.streamvault.data.dto.AnimeDto
 import com.lite.streamvault.data.dto.AnimeEpisodeDto
 import com.lite.streamvault.data.dto.CartoonDto

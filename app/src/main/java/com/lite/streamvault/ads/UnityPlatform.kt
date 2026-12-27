@@ -18,7 +18,7 @@ class UnityPlatform(private val config: AdConfig) : AdPlatform {
 
     // Placement names must match the ones created in the Unity dashboard
     // (Monetization > Placements). Interstitial comes from `interstitial_id` in the
-    // ad_campaigns row; rewarded from `rewarded_id` (default name if empty).
+    // ad_networks row; rewarded from `rewarded_id` (default name if empty).
     private val interstitialId = config.interstitialId ?: "Interstitial_Android"
     private val rewardedId = config.rewardedId?.takeIf { it.isNotBlank() } ?: "Rewarded_Android"
 
