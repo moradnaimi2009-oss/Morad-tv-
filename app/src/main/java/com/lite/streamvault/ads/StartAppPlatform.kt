@@ -74,6 +74,7 @@ class StartAppPlatform(private val config: AdConfig) : AdPlatform {
         val appId = config.appId?.takeIf { it.isNotBlank() }
         if (appId != null) {
             StartAppSDK.init(activity, appId, true)
+            StartAppSDK.setTestAdsEnabled(true) // TEMP: test ads, remove after testing
         }
     }
 
