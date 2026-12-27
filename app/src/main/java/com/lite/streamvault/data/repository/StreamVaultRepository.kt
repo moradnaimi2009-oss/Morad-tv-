@@ -26,7 +26,7 @@ interface StreamVaultRepository {
     suspend fun getCartoons(): List<Anime>
     suspend fun getEpisodes(animeId: Int): List<AnimeEpisode>
     suspend fun getCartoonEpisodes(cartoonId: Int): List<AnimeEpisode>
-    suspend fun getAds(): List<AdCampaign>
+    suspend fun getAdNetworks(): List<AdNetwork>
     suspend fun ensureReferralCode(deviceId: String, code: String)
     suspend fun getReferralStatus(deviceId: String): ReferralStatus
     suspend fun redeemReferral(code: String, newDeviceId: String): Pair<Boolean, String>
@@ -80,10 +80,10 @@ class StreamVaultRepositoryImpl @Inject constructor(
         block = { api.getCartoonEpisodes("eq.$cartoonId").map { it.toDomain() } }
     )
 
-    // فعّلنا الجدول: يجيب الحملات الفعالة، الأولوية الأقل رقم = تُختار أول
-    override suspend fun getAds(): List<AdCampaign> = safeCall(
+    // Enabled ad networks from the ad_networks table, lowest priority number first.
+    override suspend fun getAdNetworks(): List<AdNetwork> = safeCall(
         default = emptyList(),
-        block = { api.getAdCampaigns().map { it.toDomain() }.filter { it.isActive }.sortedBy { it.priority } }
+        block = { api.getAdNetworks().map { it.toDomain() }.filter { it.network.isNotBlank() }.sortedBy { it.priority } }
     )
 
     override suspend fun ensureReferralCode(deviceId: String, code: String) = safeCall(

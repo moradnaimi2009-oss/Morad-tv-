@@ -115,14 +115,12 @@ object ContentMapper {
         isRestricted = isRestricted
     )
 
-    fun AdCampaignDto.toDomain(): AdCampaign = AdCampaign(
-        id = id.toInt(),
+    fun AdNetworkDto.toDomain(): AdNetwork = AdNetwork(
         network = network ?: "",
-        isActive = isActive,
-        bannerId = bannerId,
-        interstitialId = interstitialId,
-        rewardedId = rewardedId,
+        priority = priority,
         appId = appId,
-        priority = priority
+        bannerId = bannerPlacement,
+        interstitialId = interstitialPlacement,
+        rewardedId = rewardedPlacement
     )
 }

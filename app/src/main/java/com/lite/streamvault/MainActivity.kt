@@ -54,16 +54,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.lite.streamvault.ads.AdConfig
-import com.lite.streamvault.ads.addAdDiagOverlay
 import com.lite.streamvault.ads.AdManager
 import com.lite.streamvault.domain.model.AppSettings
-import com.lite.streamvault.ui.components.BannerAdView
-import com.lite.streamvault.ui.components.AdsterraBannerView
-import com.lite.streamvault.ui.components.AdsterraSocialBarView
-import com.lite.streamvault.ui.components.AppLovinBannerView
-import com.lite.streamvault.ui.components.StartAppBannerView
-import com.lite.streamvault.ui.components.UnityBannerAdView
+import com.lite.streamvault.ui.components.AdBannerSlot
 import com.lite.streamvault.ui.navigation.NavGraph
 import com.lite.streamvault.ui.navigation.Routes
 import com.lite.streamvault.ui.theme.Blue400
@@ -90,7 +83,6 @@ class MainActivity : ComponentActivity() {
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         adManager.attach(this)
-        addAdDiagOverlay()
         setContent {
             MoradTvTheme {
                 AppRoot(
@@ -123,7 +115,6 @@ private fun AppRoot(
 ) {
     val navController = rememberNavController()
     var settings by remember { mutableStateOf(AppSettings()) }
-    val activeCampaign by adManager.activeCampaign.collectAsState()
 
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
@@ -226,35 +217,7 @@ private fun AppRoot(
         bottomBar = {
             if (showChrome) {
                 Column {
-                    when (activeCampaign?.network?.lowercase()) {
-                        "admob" -> if (!activeCampaign?.bannerId.isNullOrBlank()) {
-                            BannerAdView(
-                                adUnitId = activeCampaign!!.bannerId!!,
-                                showAds = settings.showAds
-                            )
-                        }
-                        "startapp" -> if (settings.showAds) {
-                            StartAppBannerView(activity = activity)
-                        }
-                        "applovin" -> if (settings.showAds && !activeCampaign?.bannerId.isNullOrBlank()) {
-                            AppLovinBannerView(activity = activity, adUnitId = activeCampaign!!.bannerId!!)
-                        }
-                        "unity" -> if (settings.showAds && !activeCampaign?.bannerId.isNullOrBlank()) {
-                            UnityBannerAdView(activity = activity, placementId = activeCampaign!!.bannerId!!)
-                        }
-                        // Adsterra has no SDK/unit-ID, so its two script pieces ride in the
-                        // existing generic slots: bannerId = atOptions 'key', appId = the
-                        // matching invoke.js URL. Same "add a row in Supabase" flow as every
-                        // other network above — nothing is hardcoded in the app.
-                        "adsterra" -> if (settings.showAds && !activeCampaign?.bannerId.isNullOrBlank() && !activeCampaign?.appId.isNullOrBlank()) {
-                            AdsterraBannerView(
-                                scriptKey = activeCampaign!!.bannerId!!,
-                                invokeJsUrl = activeCampaign!!.appId!!,
-                                showAds = settings.showAds
-                            )
-                        }
-                        else -> {}
-                    }
+                    if (settings.showAds) AdBannerSlot(activity = activity)
                     NavigationBar(
                         containerColor = DarkCard,
                         tonalElevation = 0.dp,
@@ -309,18 +272,5 @@ private fun AppRoot(
         }
     }
 
-    // Floating over everything, including the bottom nav — only appears when the
-    // campaign you picked in Supabase is "adsterra" AND has a Social Bar script URL
-    // set in interstitialId. No campaign in Supabase = nothing shown here, same as
-    // every other network.
-    if (activeCampaign?.network?.lowercase() == AdConfig.ADSTERRA && !activeCampaign?.interstitialId.isNullOrBlank()) {
-        AdsterraSocialBarView(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(bottom = if (showChrome) 72.dp else 8.dp, end = 8.dp),
-            scriptUrl = activeCampaign!!.interstitialId!!,
-            showAds = settings.showAds
-        )
-    }
     }
 }

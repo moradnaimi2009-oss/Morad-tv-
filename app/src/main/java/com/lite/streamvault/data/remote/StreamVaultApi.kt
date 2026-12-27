@@ -41,8 +41,8 @@ interface StreamVaultApi {
     @GET("settings?select=*")
     suspend fun getSettings(): List<SettingRowDto>
 
-    @GET("ad_campaigns?select=*")
-    suspend fun getAdCampaigns(): List<AdCampaignDto>
+    @GET("ad_networks?select=*&is_enabled=eq.true&order=priority.asc")
+    suspend fun getAdNetworks(): List<AdNetworkDto>
 
     // Referral system — all writes go through Postgres RPC functions (security definer)
     // so a user can never edit their own referral_count directly via REST.

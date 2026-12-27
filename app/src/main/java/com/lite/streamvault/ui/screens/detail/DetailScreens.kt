@@ -456,8 +456,8 @@ private fun NativeAdPlaceholder() {
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween
             ) {
-                com.lite.streamvault.ui.components.StartAppBannerView(activity = activity)
-                com.lite.streamvault.ui.components.StartAppBannerView(activity = activity)
+                com.lite.streamvault.ui.components.AdBannerSlot(activity = activity)
+                com.lite.streamvault.ui.components.AdBannerSlot(activity = activity)
             }
         } else {
             Box(

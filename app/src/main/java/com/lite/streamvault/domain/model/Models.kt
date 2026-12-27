@@ -86,15 +86,13 @@ data class LeaderboardEntry(
     val referralCount: Int
 )
 
-data class AdCampaign(
-    val id: Int,
+data class AdNetwork(
     val network: String,
-    val isActive: Boolean,
+    val priority: Int = 0,
+    val appId: String? = null,
     val bannerId: String? = null,
     val interstitialId: String? = null,
-    val rewardedId: String? = null,
-    val appId: String? = null,
-    val priority: Int = 0
+    val rewardedId: String? = null
 )
 
 sealed class SearchResult {

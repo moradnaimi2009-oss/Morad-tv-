@@ -87,15 +87,13 @@ data class RedeemReferralResultDto(
     @SerializedName("referral_count") val referralCount: Int = 0
 )
 
-data class AdCampaignDto(
-    @SerializedName("id") val id: Long = 0,
+data class AdNetworkDto(
     @SerializedName("network") val network: String? = null,
-    @SerializedName("is_active") val isActive: Boolean = false,
-    @SerializedName("banner_id") val bannerId: String? = null,
-    @SerializedName("interstitial_id") val interstitialId: String? = null,
-    @SerializedName("rewarded_id") val rewardedId: String? = null,
+    @SerializedName("priority") val priority: Int = 0,
     @SerializedName("app_id") val appId: String? = null,
-    @SerializedName("priority") val priority: Int = 0
+    @SerializedName("banner_placement") val bannerPlacement: String? = null,
+    @SerializedName("interstitial_placement") val interstitialPlacement: String? = null,
+    @SerializedName("rewarded_placement") val rewardedPlacement: String? = null
 )
 
 data class LeaderboardRowDto(

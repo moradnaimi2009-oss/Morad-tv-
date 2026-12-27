@@ -5,7 +5,6 @@ import android.view.ViewGroup
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import com.lite.streamvault.ads.AdDiag
 import com.startapp.sdk.adsbase.Ad
 import com.startapp.sdk.adsbase.StartAppAd
 import com.startapp.sdk.adsbase.StartAppSDK
@@ -33,7 +32,6 @@ class StartAppPlatform(private val config: AdConfig) : AdPlatform {
         ad.loadAd(StartAppAd.AdMode.REWARDED_VIDEO, object : AdEventListener {
             override fun onReceiveAd(loadedAd: Ad) {
                 rewardedAd = ad
-                AdDiag.set("rewarded", "LOADED")
                 rewardedReady = true
                 rewardedRetries = 0
             }
@@ -41,7 +39,6 @@ class StartAppPlatform(private val config: AdConfig) : AdPlatform {
             override fun onFailedToReceiveAd(failedAd: Ad?) {
                 rewardedReady = false
                 Log.d("Ads", "StartApp rewarded FAILED: ${failedAd?.errorMessage}")
-                AdDiag.set("rewarded", "FAILED ${failedAd?.errorMessage}")
                 // A few spaced retries, then wait for the next resume or playback.
                 if (rewardedRetries++ < 3) handler.postDelayed({ loadRewarded() }, 30_000L)
             }
@@ -77,7 +74,6 @@ class StartAppPlatform(private val config: AdConfig) : AdPlatform {
         val appId = config.appId?.takeIf { it.isNotBlank() }
         if (appId != null) {
             StartAppSDK.init(activity, appId, true)
-            AdDiag.set("SDK", "init called")
         }
     }
 
@@ -88,14 +84,12 @@ class StartAppPlatform(private val config: AdConfig) : AdPlatform {
             override fun onReceiveAd(loadedAd: Ad) {
                 interstitialAd = ad
                 interstitialReady = true
-                AdDiag.set("interstitial", "LOADED")
                 Log.d("Ads", "StartApp interstitial: LOADED")
             }
 
             override fun onFailedToReceiveAd(failedAd: Ad?) {
                 interstitialReady = false
                 Log.d("Ads", "StartApp interstitial FAILED: ${failedAd?.errorMessage}")
-                AdDiag.set("interstitial", "FAILED ${failedAd?.errorMessage}")
             }
         })
     }

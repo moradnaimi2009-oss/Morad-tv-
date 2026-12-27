@@ -8,10 +8,7 @@ data class AdConfig(
     val rewardedId: String? = null
 ) {
     companion object {
-        const val ADMOB = "admob"
-        const val APPLOVIN = "applovin"
         const val STARTAPP = "startapp"
         const val UNITY = "unity"
-        const val ADSTERRA = "adsterra"
     }
 }
