@@ -444,7 +444,7 @@ private fun NativeAdPlaceholder() {
     GlassmorphismCard(
         modifier = Modifier
             .fillMaxWidth()
-            .height(80.dp),
+            .height(116.dp),
         cornerRadius = 16,
         alpha = 0.06f
     ) {
@@ -452,7 +452,13 @@ private fun NativeAdPlaceholder() {
             // Wired to StartApp specifically for now (the network currently in use).
             // If you switch networks later this needs the same per-network branching
             // as the bottom banner in MainActivity.
-            com.lite.streamvault.ui.components.StartAppBannerView(activity = activity)
+            androidx.compose.foundation.layout.Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween
+            ) {
+                com.lite.streamvault.ui.components.StartAppBannerView(activity = activity)
+                com.lite.streamvault.ui.components.StartAppBannerView(activity = activity)
+            }
         } else {
             Box(
                 modifier = Modifier.fillMaxSize(),
