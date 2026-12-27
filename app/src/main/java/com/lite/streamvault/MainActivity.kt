@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.lite.streamvault.ads.AdConfig
+import com.lite.streamvault.ads.addAdDiagOverlay
 import com.lite.streamvault.ads.AdManager
 import com.lite.streamvault.domain.model.AppSettings
 import com.lite.streamvault.ui.components.BannerAdView
@@ -89,6 +90,7 @@ class MainActivity : ComponentActivity() {
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         adManager.attach(this)
+        addAdDiagOverlay()
         setContent {
             MoradTvTheme {
                 AppRoot(

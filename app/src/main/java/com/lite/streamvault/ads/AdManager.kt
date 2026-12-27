@@ -116,6 +116,7 @@ class AdManager @Inject constructor(
             else -> NoOpAdPlatform()
         }
         Log.d("Ads", "ADS: network=${config.network} appId=${config.appId}")
+        AdDiag.set("network", "${config.network} / appId=${config.appId}")
         platform.initialize(activity)
         platform.loadInterstitial()
         platform.loadRewarded()
