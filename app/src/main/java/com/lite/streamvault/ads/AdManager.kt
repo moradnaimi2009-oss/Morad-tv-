@@ -81,9 +81,16 @@ class AdManager @Inject constructor(
             showAds = settings.showAds && !settings.maintenanceMode
             if (adsRemovedLifetime || !showAds) return@launch
 
-            // Built-in StartApp ID: used when Supabase has no active campaign or can't be reached.
-            val chosen = pickBestActive(repository.getAds())
-                ?: AdCampaign(id = 0, network = AdConfig.STARTAPP, isActive = true, appId = "211466554")
+            // Ad IDs are built into the app: no Supabase table needed for ads.
+            val chosen = AdCampaign(
+                id = 0,
+                network = AdConfig.UNITY,
+                isActive = true,
+                appId = "800426478",
+                bannerId = "BP_Banner_Android",
+                interstitialId = "BP_Interstitial_Android",
+                rewardedId = "BP_Rewarded_Android"
+            )
             config = AdConfig(
                 network = chosen.network,
                 appId = chosen.appId,
